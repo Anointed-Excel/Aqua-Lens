@@ -45,6 +45,36 @@ def create_app():
         limiter.limit('5 per minute')(app.view_functions['auth.forgot_password'])
         limiter.limit('10 per minute')(app.view_functions['auth.verify_otp'])
 
+    @app.route('/health')
+    def health():
+        """Liveness + DB reachability. Returns 200 even when the DB is down so the
+        platform keeps the service running instead of killing a booted container."""
+        from sqlalchemy import text
+        try:
+            with db.engine.connect() as conn:
+                conn.execute(text('SELECT 1'))
+            return {'status': 'ok', 'database': 'connected'}, 200
+        except Exception as e:
+            return {'status': 'degraded', 'database': 'unreachable',
+                    'detail': str(e)[:200]}, 200
+
+    # Schema setup runs at boot, but must never prevent the app from starting:
+    # if the database is unreachable the web service should still come up and
+    # report the fault via /health rather than exiting with status 1.
+    try:
+        _init_database(app)
+    except Exception as e:
+        print(f'WARNING: database initialisation failed, starting in degraded mode: {e}')
+
+    try:
+        load_model()
+    except Exception as e:
+        print(f'WARNING: model load failed: {e}')
+
+    return app
+
+
+def _init_database(app):
     with app.app_context():
         db.create_all()
         # Migrate: add new columns to fish_species if they don't exist yet
@@ -75,9 +105,6 @@ def create_app():
                     pass  # column already exists
         from seed_fish import seed_if_empty
         seed_if_empty()
-        load_model()
-
-    return app
 
 
 app = create_app()

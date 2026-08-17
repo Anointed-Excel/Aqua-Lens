@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Aqua Lens",
-    "slug": "Aqua Lens",
+    "slug": "aqua-lens",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -31,6 +31,11 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "9b186e43-b228-48a1-97d7-bda4ce04b95c"
+      }
     }
   }
 }
